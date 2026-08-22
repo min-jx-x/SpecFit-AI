@@ -1,0 +1,36 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: specfit-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: specfit-frontend
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      # 컨테이너 네트워크 안에서는 localhost 대신 서비스명(backend)으로 통신
+      # env_file보다 뒤에 와서 API_URL, TRANSLATE_API_URL만 덮어씀
+      - API_URL=http://backend:8000/api/analyze
+      - TRANSLATE_API_URL=http://backend:8000/api/translate-file
+    depends_on:
+      - backend
+    restart: unless-stopped
